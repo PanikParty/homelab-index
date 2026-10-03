@@ -1,0 +1,486 @@
+[
+  {
+    "id": "g9",
+    "label": "G9",
+    "role": "Primary Hermes host",
+    "host": "192.168.2.144",
+    "hostname": "g9",
+    "specs": "4 cores / 11 GB RAM",
+    "note": "This machine. Serves this index.",
+    "services": [
+      {
+        "name": "Hermes File Share",
+        "port": 8009,
+        "url": "http://192.168.2.144:8009/",
+        "proto": "http",
+        "desc": "Range-enabled HTTP file server over /var/www/share. Supports video seeking.",
+        "tech": "RangeHTTPServer (python3)",
+        "unit": "hermes-fileserver.service",
+        "auth": "none",
+        "health": "http://192.168.2.144:8009/"
+      },
+      {
+        "name": "shelly-dash",
+        "port": 8088,
+        "url": "http://192.168.2.144:8088/",
+        "proto": "http",
+        "desc": "Property climate dashboard for the 9 Shelly H&T temperature/humidity sensors.",
+        "tech": "FastAPI / uvicorn",
+        "unit": "shelly-dash.service",
+        "auth": "none",
+        "health": "http://192.168.2.144:8088/"
+      },
+      {
+        "name": "shelly-dash (via TLS proxy)",
+        "port": 443,
+        "url": "https://192.168.2.144/",
+        "proto": "https",
+        "desc": "nginx TLS reverse proxy. Root path proxies to shelly-dash; /svc/ proxies to the file share.",
+        "tech": "nginx + mkcert g9.local.pem",
+        "unit": "nginx.service",
+        "auth": "none",
+        "health": "https://192.168.2.144/"
+      },
+      {
+        "name": "Hermes Dashboard",
+        "port": 9119,
+        "url": "http://192.168.2.144:9119/",
+        "proto": "http",
+        "desc": "Hermes agent web UI. Running with --insecure (no auth).",
+        "tech": "hermes dashboard",
+        "unit": "hermes-dashboard.service",
+        "auth": "none (--insecure)",
+        "health": "http://192.168.2.144:9119/"
+      },
+      {
+        "name": "MemTensor viewer",
+        "port": 18901,
+        "url": "http://192.168.2.144:18901/",
+        "proto": "http",
+        "desc": "Memory viewer for the MemTensor/MemOS persistent-memory plugin (bridge on 18992).",
+        "tech": "node + tsx (memos-plugin)",
+        "unit": "hermes-memtensor.service",
+        "auth": "none",
+        "health": "http://192.168.2.144:18901/"
+      },
+      {
+        "name": "Earthquake (XEarth)",
+        "port": 8081,
+        "url": "http://192.168.2.144:8081/",
+        "proto": "http",
+        "desc": "Global seismic-activity visualization built from the XEarth dataset.",
+        "tech": "static dist (python3 http.server)",
+        "unit": "earthquake-xearth.service",
+        "auth": "none",
+        "health": "http://192.168.2.144:8081/"
+      },
+      {
+        "name": "Dune interactive",
+        "port": 8091,
+        "url": "http://192.168.2.144:8091/",
+        "proto": "http",
+        "desc": "Interactive Dune-themed web artifact.",
+        "tech": "static (python3 http.server)",
+        "unit": "manual process",
+        "auth": "none",
+        "health": "http://192.168.2.144:8091/"
+      },
+      {
+        "name": "distbtop (cluster monitor)",
+        "port": 9780,
+        "url": "http://192.168.2.144:9780/",
+        "proto": "http",
+        "desc": "Cluster resource monitor spanning the whole homelab (agents, hub, hosts).",
+        "tech": "distbtop",
+        "unit": "distbtop-hub.service",
+        "auth": "none",
+        "health": "http://192.168.2.144:9780/"
+      },
+      {
+        "name": "Hermes gateway API (Duncan)",
+        "port": 9120,
+        "url": "http://192.168.2.144:9120/",
+        "proto": "http",
+        "desc": "Duncan (default profile) HTTP API server. Requires API_SERVER_KEY.",
+        "tech": "hermes gateway run",
+        "unit": "hermes-gateway.service",
+        "auth": "API key",
+        "health": "http://192.168.2.144:9120/health"
+      },
+      {
+        "name": "BLE Presence Dashboard",
+        "port": 8092,
+        "url": "http://192.168.2.144:8092/",
+        "proto": "http",
+        "desc": "Read-only web UI over the Bluetooth presence log (ble.db): live scanner health, sightings timeline, device & arrival/departure history. Honest about gaps.",
+        "tech": "FastAPI / uvicorn (read-only SQLite)",
+        "unit": "ble-dash.service",
+        "auth": "none",
+        "health": "http://192.168.2.144:8092/api/health"
+      }
+    ]
+  },
+  {
+    "id": "framework",
+    "label": "Framework Desktop",
+    "role": "Image / video generation",
+    "host": "192.168.2.195",
+    "hostname": "framework",
+    "specs": "32 cores / 31 GB RAM (96 GB carved to GPU)",
+    "note": "AMD Radeon 8060S. Family-shared machine \u2014 not always-on infrastructure.",
+    "services": [
+      {
+        "name": "SwarmUI",
+        "port": 7801,
+        "url": "http://192.168.2.195:7801/",
+        "proto": "http",
+        "desc": "Stable Diffusion web UI. ComfyUI/ROCm backend on localhost:7821.",
+        "tech": "SwarmUI + AMD ROCm",
+        "unit": "swarmui.service",
+        "auth": "none",
+        "health": "http://192.168.2.195:7801/"
+      },
+      {
+        "name": "Filebrowser",
+        "port": 8090,
+        "url": "http://192.168.2.195:8090/",
+        "proto": "http",
+        "desc": "Web file manager for image-generation output directories.",
+        "tech": "filebrowser 2.62.2",
+        "unit": "filebrowser.service",
+        "auth": "login",
+        "health": "http://192.168.2.195:8090/"
+      },
+      {
+        "name": "Image Manager (flmanager)",
+        "port": 8099,
+        "url": "http://192.168.2.195:8099/",
+        "proto": "http",
+        "desc": "Mobile-oriented file manager for generation output directories.",
+        "tech": "FastAPI / uvicorn",
+        "unit": "flmanager.service",
+        "auth": "none",
+        "health": "http://192.168.2.195:8099/"
+      },
+      {
+        "name": "Ollama",
+        "port": 11434,
+        "url": "http://192.168.2.195:11434/",
+        "proto": "http",
+        "desc": "Local LLM runtime (100% GPU). Models include Gemma 4 E4B, gemma4:12b, llava:7b.",
+        "tech": "ollama v0.32.15",
+        "unit": "ollama.service",
+        "auth": "none",
+        "health": "http://192.168.2.195:11434/"
+      },
+      {
+        "name": "SemIf / OpenJev",
+        "port": 8010,
+        "url": "http://192.168.2.195:8010/",
+        "proto": "http",
+        "desc": "Semantic-interface (System One style) inference server. CUDA/torch backend.",
+        "tech": "semif_serve.py (torch)",
+        "unit": "manual process",
+        "auth": "none",
+        "health": "http://192.168.2.195:8010/"
+      },
+      {
+        "name": "LTX-2 video generation",
+        "port": 8001,
+        "url": "http://192.168.2.195:8001/",
+        "proto": "http",
+        "desc": "LTX-2 FP8 text-to-video generation server.",
+        "tech": "ltx2_server.py",
+        "unit": "ltx2-server.service",
+        "auth": "none",
+        "health": "http://192.168.2.195:8001/"
+      },
+      {
+        "name": "System1Doom (laya)",
+        "port": 8000,
+        "url": "http://192.168.2.195:8000/",
+        "proto": "http",
+        "desc": "System One model driving a Doom-style game loop, Laya renderer.",
+        "tech": "s1doom serve-laya",
+        "unit": "manual process",
+        "auth": "none",
+        "health": "http://192.168.2.195:8000/"
+      },
+      {
+        "name": "nginx TLS",
+        "port": 8443,
+        "url": "https://192.168.2.195:8443/",
+        "proto": "https",
+        "desc": "TLS vhost. Some paths require authentication (401).",
+        "tech": "nginx",
+        "unit": "nginx.service",
+        "auth": "partial (401)",
+        "health": "https://192.168.2.195:8443/"
+      }
+    ]
+  },
+  {
+    "id": "blknode",
+    "label": "BLKNode",
+    "role": "Hermes agents + storage",
+    "host": "192.168.2.155",
+    "hostname": "BLKNode",
+    "specs": "3 cores / 23 GB RAM / 3.6 TB stash",
+    "note": "QEMU VM102 on the DXP4800. Hosts the Gurney and Irulan agents.",
+    "services": [
+      {
+        "name": "Env Explorer",
+        "port": 8080,
+        "url": "http://192.168.2.155:8080/",
+        "proto": "http",
+        "desc": "Environmental sensor monitoring dashboard.",
+        "tech": "FastAPI / uvicorn",
+        "unit": "env-explorer.service",
+        "auth": "none",
+        "health": "http://192.168.2.155:8080/"
+      },
+      {
+        "name": "Geolocation Webapp",
+        "port": 3000,
+        "url": "http://192.168.2.155:3000/",
+        "proto": "http",
+        "desc": "IP geolocation webapp (MaxMind + IP2Location databases).",
+        "tech": "node",
+        "unit": "geolocation-webapp.service",
+        "auth": "none",
+        "health": "http://192.168.2.155:3000/"
+      },
+      {
+        "name": "Hermes gateway API (Gurney)",
+        "port": 9121,
+        "url": "http://192.168.2.155:9121/",
+        "proto": "http",
+        "desc": "Reasoning-profile agent HTTP API (kimi-k3 / kimi-coding).",
+        "tech": "hermes gateway run --profile reasoning",
+        "unit": "hermes-gateway-reasoning.service",
+        "auth": "API key",
+        "health": "http://192.168.2.155:9121/health"
+      },
+      {
+        "name": "Hermes gateway API (Irulan)",
+        "port": 9122,
+        "url": "http://192.168.2.155:9122/",
+        "proto": "http",
+        "desc": "Irulan-profile agent HTTP API (gemini-3.7-flash / google).",
+        "tech": "hermes gateway run --profile irulan",
+        "unit": "hermes-gateway-irulan.service",
+        "auth": "API key",
+        "health": "http://192.168.2.155:9122/health"
+      },
+      {
+        "name": "DonSeTch MCP",
+        "port": 8765,
+        "url": "http://192.168.2.155:8765/",
+        "proto": "http",
+        "desc": "DonSeTch MCP server (v3.6.5) \u2014 web fetch/crawl/search tooling.",
+        "tech": "donsetch mcp --http",
+        "unit": "donsetch.service",
+        "auth": "Bearer token",
+        "health": "http://192.168.2.155:8765/"
+      },
+      {
+        "name": "Ollama (BLKNode)",
+        "port": 11434,
+        "url": "http://192.168.2.155:11434/",
+        "proto": "http",
+        "desc": "Ollama bound to localhost only. Holds dolphin-llama3.",
+        "tech": "ollama",
+        "unit": "ollama.service",
+        "auth": "none (localhost only)",
+        "health": "http://192.168.2.155:11434/"
+      },
+      {
+        "name": "Transmission",
+        "port": 9091,
+        "url": "http://192.168.2.155:9091/",
+        "proto": "http",
+        "desc": "BitTorrent client web UI (RPC on 51413).",
+        "tech": "transmission-daemon",
+        "unit": "transmission-daemon.service",
+        "auth": "login",
+        "health": "http://192.168.2.155:9091/"
+      },
+      {
+        "name": "distbtop agent",
+        "port": 9779,
+        "url": "http://192.168.2.155:9779/",
+        "proto": "http",
+        "desc": "Cluster-monitor agent reporting this host into the G9 hub. Not a browsable UI.",
+        "tech": "distbtop agent",
+        "unit": "distbtop-agent.service",
+        "auth": "none",
+        "health": "http://192.168.2.155:9779/"
+      },
+      {
+        "name": "SMB share",
+        "port": 445,
+        "url": null,
+        "proto": "smb",
+        "desc": "Samba file share (also 139). NFS exports on 2049.",
+        "tech": "smbd / nfsd",
+        "unit": "smbd.service",
+        "auth": "login",
+        "health": null
+      }
+    ]
+  },
+  {
+    "id": "mediavault",
+    "label": "MediaVault",
+    "role": "Media & NAS services",
+    "host": "192.168.2.129",
+    "hostname": "openmediavault",
+    "specs": "4 cores / 11 GB RAM",
+    "note": "OpenMediaVault VM on Proxmox. Runs Docker + Podman containers.",
+    "services": [
+      {
+        "name": "OpenMediaVault WebGUI",
+        "port": 80,
+        "url": "http://192.168.2.129/",
+        "proto": "http",
+        "desc": "NAS administration console \u2014 storage, shares, users, services.",
+        "tech": "nginx + openmediavault-webgui",
+        "unit": "nginx.service",
+        "auth": "login",
+        "health": "http://192.168.2.129/"
+      },
+      {
+        "name": "Immich",
+        "port": 2283,
+        "url": "http://192.168.2.129:2283/",
+        "proto": "http",
+        "desc": "Self-hosted photo & video library with machine-learning search.",
+        "tech": "Docker: immich-server v2 (+ postgres, ML, valkey)",
+        "unit": "docker: immich_server",
+        "auth": "login",
+        "health": "http://192.168.2.129:2283/"
+      },
+      {
+        "name": "PhotoPrism",
+        "port": 2342,
+        "url": "http://192.168.2.129:2342/",
+        "proto": "http",
+        "desc": "AI-powered photo library. Podman pod with MariaDB backend.",
+        "tech": "Podman: photoprism-app + photoprism-db",
+        "unit": "podman: photoprism",
+        "auth": "login",
+        "health": "http://192.168.2.129:2342/"
+      },
+      {
+        "name": "OMV serial console",
+        "port": 5000,
+        "url": "http://192.168.2.129:5000/",
+        "proto": "http",
+        "desc": "Web-based serial terminal into the NAS host.",
+        "tech": "omv_cterm.py",
+        "unit": "manual process",
+        "auth": "none",
+        "health": "http://192.168.2.129:5000/"
+      },
+      {
+        "name": "distbtop agent",
+        "port": 9779,
+        "url": "http://192.168.2.129:9779/",
+        "proto": "http",
+        "desc": "Cluster-monitor agent reporting this host into the G9 hub.",
+        "tech": "distbtop agent",
+        "unit": "distbtop-agent.service",
+        "auth": "none",
+        "health": "http://192.168.2.129:9779/"
+      },
+      {
+        "name": "SMB share",
+        "port": 445,
+        "url": null,
+        "proto": "smb",
+        "desc": "Samba file share (also 139). Primary NAS file access.",
+        "tech": "smbd",
+        "unit": "smbd.service",
+        "auth": "login",
+        "health": null
+      }
+    ]
+  },
+  {
+    "id": "orin1",
+    "label": "Jetson Orin Nano",
+    "role": "Edge AI \u2014 OCR, vision, transcription",
+    "host": "192.168.2.180",
+    "hostname": "orin1",
+    "specs": "6 cores / 7.3 GB unified (CUDA 13.2, sm_87)",
+    "note": "NVIDIA Jetson Orin Nano. ~2 GB unified memory free \u2014 GPU workloads here are memory-bound, so run one heavy job at a time.",
+    "services": [
+      {
+        "name": "Orin Transcriber",
+        "port": 8000,
+        "url": "http://192.168.2.180:8000/",
+        "proto": "http",
+        "desc": "YouTube/video \u2192 text transcription UI, backed by a GPU worker running faster-whisper (~0.75x realtime). Canonical fallback when the extraction bot is blocked.",
+        "tech": "faster-whisper + FastAPI (API + SPA)",
+        "unit": "orin-transcriber-api.service (+ orin-transcriber-worker.service)",
+        "auth": "none",
+        "health": "http://192.168.2.180:8000/"
+      },
+      {
+        "name": "Orin OCR (RapidOCR)",
+        "port": 8090,
+        "url": "http://192.168.2.180:8090/",
+        "proto": "http",
+        "desc": "Text extraction from images. POST multipart form field 'file' to /ocr. Root returns 404 by design \u2014 use /docs for the API schema.",
+        "tech": "RapidOCR + uvicorn",
+        "unit": "orin1-ocr.service",
+        "auth": "none",
+        "health": "http://192.168.2.180:8090/docs"
+      },
+      {
+        "name": "Orin Upscale (RealESRGAN x4)",
+        "port": 8091,
+        "url": "http://192.168.2.180:8091/",
+        "proto": "http",
+        "desc": "Image upscaler \u2014 RealESRGAN x4 on stable-diffusion.cpp CUDA. Roughly 512\u21922048 in ~110s.",
+        "tech": "RealESRGAN x4 + sd.cpp CUDA + uvicorn",
+        "unit": "orin1-upscale.service",
+        "auth": "none",
+        "health": "http://192.168.2.180:8091/"
+      },
+      {
+        "name": "Orin Camera Stream",
+        "port": 8080,
+        "url": "http://192.168.2.180:8080/",
+        "proto": "http",
+        "desc": "Live MJPEG camera stream (multipart/x-mixed-replace). Renders directly in a browser tab; no HTML wrapper.",
+        "tech": "TensorRT + python3 MJPEG",
+        "unit": "orin1-cam.service",
+        "auth": "none",
+        "health": "http://192.168.2.180:8080/"
+      },
+      {
+        "name": "distbtop agent",
+        "port": 9779,
+        "url": "http://192.168.2.180:9779/",
+        "proto": "http",
+        "desc": "Cluster-monitor agent reporting this host into the G9 hub, with GPU metrics via tegrastats.",
+        "tech": "distbtop agent (Jetson)",
+        "unit": "distbtop-agent.service",
+        "auth": "none",
+        "health": "http://192.168.2.180:9779/"
+      },
+      {
+        "name": "GNOME Remote Desktop",
+        "port": 3389,
+        "url": null,
+        "proto": "rdp",
+        "desc": "Remote desktop into the Orin's GNOME session over RDP. Not a browser endpoint \u2014 use an RDP client.",
+        "tech": "gnome-remote-desktop",
+        "unit": "gnome-remote-desktop.service",
+        "auth": "login",
+        "health": null
+      }
+    ]
+  }
+]
