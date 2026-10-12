@@ -257,7 +257,8 @@ function build(catalog, status){
     const grid = document.createElement("div");
     grid.className = "grid";
 
-    host.services.forEach(svc=>{
+    (host.services || []).forEach(svc=>{
+      try {
       const st = status[key(host.id, svc.port)] || {state:"down", detail:"not probed"};
       const card = document.createElement("a");
       card.className = "card" + (st.state === "down" ? " down" : "");
@@ -268,6 +269,12 @@ function build(catalog, status){
       const authCls = svc.auth && svc.auth.startsWith("none") ? "ok"
                     : (svc.auth && svc.auth.startsWith("login") || (svc.auth||"").includes("key") || (svc.auth||"").includes("token") ? "warn" : "");
       const tagCls = st.state === "down" ? "no" : (st.state === "auth" ? "warn" : "");
+
+      // Defensive proto: a service may legitimately have url=null AND proto=null
+      // (e.g. a shell-only tool). Never call a method on a falsy proto - doing so
+      // throws inside the render loop and blanks the ENTIRE index.
+      const protoLabel = svc.proto ? String(svc.proto).toUpperCase() : "NO HTTP ENDPOINT";
+      const urlLabel = svc.url || (protoLabel + " — no browser endpoint");
 
       card.innerHTML =
         `<div class="top">
@@ -281,11 +288,22 @@ function build(catalog, status){
            <span class="tag ${authCls}">auth: ${esc(svc.auth)}</span>
            <span class="tag">${esc(svc.tech)}</span>
          </div>
-         <div class="url">${esc(svc.url || svc.proto.toUpperCase()+" — no browser endpoint")}</div>`;
+         <div class="url">${esc(urlLabel)}</div>`;
 
       card.dataset.search = [svc.name, host.label, host.host, svc.port, svc.desc, svc.tech, svc.url||"", svc.auth].join(" ").toLowerCase();
       grid.appendChild(card);
       allCards.push({el: card, host: host.id, state: st.state});
+      } catch (e) {
+        // Isolate: one malformed service must not take down the whole index.
+        console.error("failed to render service", host.id, svc && svc.name, e);
+        const bad = document.createElement("div");
+        bad.className = "card down";
+        bad.innerHTML = `<div class="top"><span class="led down"></span>
+             <span class="nm">${esc((svc && svc.name) || "unnamed service")}</span>
+             <span class="port">:${esc(svc && svc.port)}</span></div>
+           <div class="ds">This entry could not be rendered.</div>`;
+        grid.appendChild(bad);
+      }
     });
 
     hostWrap.appendChild(grid);

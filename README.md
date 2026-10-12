@@ -10,7 +10,7 @@ homelab — **G9**, **Framework Desktop**, **BLKNode**, **MediaVault**, and the
 
 ## What it does
 
-- **Live status probe.** Every ~30s (and on demand) the server probes all 39 HTTP
+- **Live status probe.** Every ~30s (and on demand) the server probes all 38 HTTP
   endpoints in parallel and classifies each as `up`, `auth` (reachable but
   login-gated), or `down`. Results render as colored LED dots on each card.
 - **One card per service.** Name, port, plain-English description, the underlying
@@ -128,22 +128,23 @@ not with `ss`.
 
 ## Known-good state at build time
 
-38 services indexed · 32 up · 2 auth-gated · 1 down · 3 non-HTTP
+42 services indexed · 34 up · 2 auth-gated · 1 down · 4 non-HTTP
 
 The single `down` is **expected and correct**: BLKNode's Ollama is deliberately
 bound to `127.0.0.1:11434` only, so it is unreachable from the LAN by design.
 
 | Host | IP | Services | Notes |
 |---|---|---|---|
-| G9 | 192.168.2.144 | 9 | Primary Hermes host; serves this index |
+| G9 | 192.168.2.144 | 12 | Primary Hermes host; serves this index |
 | Framework Desktop | 192.168.2.195 | 8 | Image/video gen — family-shared, not always-on |
 | BLKNode | 192.168.2.155 | 9 | Hermes agents (Gurney, Irulan) + storage |
 | MediaVault | 192.168.2.129 | 6 | OpenMediaVault NAS — Docker + Podman |
 | Jetson Orin Nano | 192.168.2.180 | 6 | Edge AI — OCR, upscaling, transcription, camera |
+| media03 | 192.168.2.210 | 1 | VM 103 on proxmox1 — Iris Xe VAAPI video workhorse |
 
 ### Endpoints with no browser UI
 
-Three entries have `"url": null` and render as non-clickable `n/a` cards. They are
+Four entries have `"url": null` and render as non-clickable `n/a` cards. They are
 in the index on purpose — you want to know they exist — but you reach them with a
 client, not a browser:
 
@@ -151,6 +152,7 @@ client, not a browser:
 |---|---|
 | `blknode:445` / `mediavault:445` | SMB share — mount it (`smb://192.168.2.155`) |
 | `orin1:3389` | GNOME Remote Desktop — any RDP client |
+| `media03:0` | ffmpeg VAAPI — SSH only, no network service (GPU passthrough target) |
 
 ### Notes on the Orin services
 
@@ -173,8 +175,15 @@ rather than moving it off the LAN.
 
 ## Managed hosts
 
-Five hosts are indexed. To add another, add a host object to `sites.json` — the
+Six hosts are indexed. To add another, add a host object to `sites.json` — the
 page renders whatever is in the catalog with no code changes.
+
+**Schema requirement:** every service object must give `proto` a **non-empty
+string** (`"http"`, `"smb"`, `"ssh"`, …) and must include a `url` key (use
+`null` for non-HTTP services). A service with `url: null` **and** a null/absent
+`proto` used to throw inside the render loop and blank the **entire page** —
+see the changelog below. The renderer is now defensive, but keep the schema
+clean anyway.
 
 ---
 
@@ -198,3 +207,42 @@ systemctl restart homelab-index.service
 
 Editing `sites.json` alone needs **no restart** — `/api/sites` reads the file
 per request. Only probe results are cached, with a 20s TTL.
+
+---
+
+## Changelog
+
+### 2026-10-12 — fix: one malformed service row blanked the entire index
+
+**Symptom.** `http://192.168.2.144:8080/` returned **HTTP 200** and `/api/sites`
+returned valid JSON, but the page rendered **zero cards** and displayed only
+`Failed to load: Cannot read properties of null (reading 'toUpperCase')`.
+
+**Cause.** The `media03` catalog entry (a shell-only ffmpeg/VAAPI target) carried
+`"url": null` **and** `"proto": null`. The card template computed its fallback
+label as `svc.url || svc.proto.toUpperCase() + " — no browser endpoint"`. With
+`url` falsy the `||` falls through to `svc.proto.toUpperCase()`, which throws on
+`null`. That throw happened **inside the `host.services.forEach` loop with no
+try/catch**, so it aborted `build()` — every host and every service disappeared.
+One bad row took down the whole view.
+
+**Fix, both layers:**
+
+- **Data** — `proto` is now normalized to a non-empty string for every service
+  (`"ssh"` for the port-0 shell tool), and the `url` key is always present.
+- **Renderer** — defensive `proto` handling
+  (`svc.proto ? String(svc.proto).toUpperCase() : "NO HTTP ENDPOINT"`), a
+  **per-service `try/catch`** so a malformed row degrades to a single visible
+  error card instead of aborting the loop, and a guarded
+  `(host.services || []).forEach`.
+
+**Verified.** 42 cards across 6 hosts render; browser console reports zero JS
+errors. Fault isolation was proven by calling the real renderer with
+`url: null` + `proto: null` data and asserting the page survives (it renders a
+degraded card and stays intact, rather than blanking). Note that the server was
+never unhealthy — `NRestarts=0`, `ExecMainStatus=0` throughout; the fault was
+entirely client-side, so an HTTP-status-only check would have missed it.
+
+**Lesson.** A green HTTP code on an SPA is not evidence the page works. Load it
+in a browser and read the DOM (and the console) before concluding a service is
+healthy.

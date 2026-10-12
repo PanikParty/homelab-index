@@ -9,26 +9,13 @@
     "note": "This machine. Serves this index.",
     "services": [
       {
-        "name": "Hermes File Share",
+        "name": "HOMELAB MAP (resource guide)",
         "port": 8009,
-        "url": "http://192.168.2.144:8009/",
+        "url": "http://192.168.2.144:8009/homelab-map.html",
         "proto": "http",
-        "desc": "Range-enabled HTTP file server over /var/www/share. Supports video seeking.",
-        "tech": "RangeHTTPServer (python3)",
-        "unit": "hermes-fileserver.service",
-        "auth": "none",
-        "health": "http://192.168.2.144:8009/"
-      },
-      {
-        "name": "shelly-dash",
-        "port": 8088,
-        "url": "http://192.168.2.144:8088/",
-        "proto": "http",
-        "desc": "Property climate dashboard for the 9 Shelly H&T temperature/humidity sensors.",
-        "tech": "FastAPI / uvicorn",
-        "unit": "shelly-dash.service",
-        "auth": "none",
-        "health": "http://192.168.2.144:8088/"
+        "desc": "Central 'which host fits this job?' resource map. Live-verified fleet specs, per-host service lists, and a quick picker. Maintain via the homelab-service-inventory skill.",
+        "tech": "static HTML generated from /root/HOMELAB_MAP.md",
+        "health": "http://192.168.2.144:8009/homelab-map.html"
       },
       {
         "name": "shelly-dash (via TLS proxy)",
@@ -42,26 +29,15 @@
         "health": "https://192.168.2.144/"
       },
       {
-        "name": "Hermes Dashboard",
-        "port": 9119,
-        "url": "http://192.168.2.144:9119/",
+        "name": "Hermes File Share",
+        "port": 8009,
+        "url": "http://192.168.2.144:8009/",
         "proto": "http",
-        "desc": "Hermes agent web UI. Running with --insecure (no auth).",
-        "tech": "hermes dashboard",
-        "unit": "hermes-dashboard.service",
-        "auth": "none (--insecure)",
-        "health": "http://192.168.2.144:9119/"
-      },
-      {
-        "name": "MemTensor viewer",
-        "port": 18901,
-        "url": "http://192.168.2.144:18901/",
-        "proto": "http",
-        "desc": "Memory viewer for the MemTensor/MemOS persistent-memory plugin (bridge on 18992).",
-        "tech": "node + tsx (memos-plugin)",
-        "unit": "hermes-memtensor.service",
+        "desc": "Range-enabled HTTP file server over /var/www/share. Supports video seeking.",
+        "tech": "RangeHTTPServer (python3)",
+        "unit": "hermes-fileserver.service",
         "auth": "none",
-        "health": "http://192.168.2.144:18901/"
+        "health": "http://192.168.2.144:8009/"
       },
       {
         "name": "Earthquake (XEarth)",
@@ -75,6 +51,17 @@
         "health": "http://192.168.2.144:8081/"
       },
       {
+        "name": "shelly-dash",
+        "port": 8088,
+        "url": "http://192.168.2.144:8088/",
+        "proto": "http",
+        "desc": "Property climate dashboard for the 9 Shelly H&T temperature/humidity sensors.",
+        "tech": "FastAPI / uvicorn",
+        "unit": "shelly-dash.service",
+        "auth": "none",
+        "health": "http://192.168.2.144:8088/"
+      },
+      {
         "name": "Dune interactive",
         "port": 8091,
         "url": "http://192.168.2.144:8091/",
@@ -86,15 +73,37 @@
         "health": "http://192.168.2.144:8091/"
       },
       {
-        "name": "distbtop (cluster monitor)",
-        "port": 9780,
-        "url": "http://192.168.2.144:9780/",
+        "name": "BLE Presence Dashboard",
+        "port": 8092,
+        "url": "http://192.168.2.144:8092/",
         "proto": "http",
-        "desc": "Cluster resource monitor spanning the whole homelab (agents, hub, hosts).",
-        "tech": "distbtop",
-        "unit": "distbtop-hub.service",
+        "desc": "Read-only web UI over the Bluetooth presence log (ble.db): live scanner health, sightings timeline, device & arrival/departure history. Honest about gaps.",
+        "tech": "FastAPI / uvicorn (read-only SQLite)",
+        "unit": "ble-dash.service",
         "auth": "none",
-        "health": "http://192.168.2.144:9780/"
+        "health": "http://192.168.2.144:8092/api/health"
+      },
+      {
+        "name": "BLE Collector",
+        "port": 8093,
+        "url": "http://192.168.2.144:8093/",
+        "proto": "http",
+        "desc": "Central ingest + storage for distributed BLE presence sensors. Sensors POST sightings here; owns ble.db. GET /sensors lists registered nodes, /stats gives per-sensor totals.",
+        "tech": "python3 ThreadingHTTPServer + SQLite WAL",
+        "unit": "ble-collector.service",
+        "auth": "none",
+        "health": "http://192.168.2.144:8093/health"
+      },
+      {
+        "name": "Hermes Dashboard",
+        "port": 9119,
+        "url": "http://192.168.2.144:9119/",
+        "proto": "http",
+        "desc": "Hermes agent web UI. Running with --insecure (no auth).",
+        "tech": "hermes dashboard",
+        "unit": "hermes-dashboard.service",
+        "auth": "none (--insecure)",
+        "health": "http://192.168.2.144:9119/"
       },
       {
         "name": "Hermes gateway API (Duncan)",
@@ -108,15 +117,26 @@
         "health": "http://192.168.2.144:9120/health"
       },
       {
-        "name": "BLE Presence Dashboard",
-        "port": 8092,
-        "url": "http://192.168.2.144:8092/",
+        "name": "distbtop (cluster monitor)",
+        "port": 9780,
+        "url": "http://192.168.2.144:9780/",
         "proto": "http",
-        "desc": "Read-only web UI over the Bluetooth presence log (ble.db): live scanner health, sightings timeline, device & arrival/departure history. Honest about gaps.",
-        "tech": "FastAPI / uvicorn (read-only SQLite)",
-        "unit": "ble-dash.service",
+        "desc": "Cluster resource monitor spanning the whole homelab (agents, hub, hosts).",
+        "tech": "distbtop",
+        "unit": "distbtop-hub.service",
         "auth": "none",
-        "health": "http://192.168.2.144:8092/api/health"
+        "health": "http://192.168.2.144:9780/"
+      },
+      {
+        "name": "MemTensor viewer",
+        "port": 18901,
+        "url": "http://192.168.2.144:18901/",
+        "proto": "http",
+        "desc": "Memory viewer for the MemTensor/MemOS persistent-memory plugin (bridge on 18992).",
+        "tech": "node + tsx (memos-plugin)",
+        "unit": "hermes-memtensor.service",
+        "auth": "none",
+        "health": "http://192.168.2.144:18901/"
       }
     ]
   },
@@ -480,6 +500,25 @@
         "unit": "gnome-remote-desktop.service",
         "auth": "login",
         "health": null
+      }
+    ]
+  },
+  {
+    "id": "media03",
+    "label": "media03",
+    "role": "Hardware video workhorse (VM 103 on proxmox1)",
+    "host": "192.168.2.210",
+    "hostname": "media03",
+    "specs": "6 cores / 8 GB RAM / Iris Xe GPU passed through",
+    "note": "Debian 13.7 on proxmox1. VAAPI hardware encode: H.264 2.7x CPU speed with 13x less CPU load. HEVC encode is slow on this iGPU.",
+    "services": [
+      {
+        "name": "ffmpeg VAAPI (no HTTP service)",
+        "port": 0,
+        "url": null,
+        "proto": "ssh",
+        "desc": "Hardware-accelerated video encoding via the passed-through Intel Iris Xe. Shell/SSH only - no web endpoint. Use -hwaccel vaapi -hwaccel_device /dev/dri/card1 -hwaccel_output_format vaapi.",
+        "tech": "Intel iHD 25.2.3 / VAAPI"
       }
     ]
   }

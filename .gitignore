@@ -1,6 +1,16 @@
-# Backups — never commit
+# Backups — never commit. These hand-made snapshots are what git replaces.
+# NOTE: the timestamp separator varies (dots OR dashes) in this directory —
+# `sites.json.bak.20260930-084529` and `sites.json.bak-20261012-152636` both
+# exist, and `*.bak` / `*.bak.*` alone miss the dashed form. Use the prefix
+# glob so every variant is caught.
 *.bak
 *.bak.*
+*.bak-*
+*.bak_*
+sites.json.bak*
+*.old
+*.orig
+*~
 
 # Python
 .venv/
