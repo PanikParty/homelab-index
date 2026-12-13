@@ -144,15 +144,16 @@ not with `ss`.
 recovered row.)*
 
 All three `down` rows are BLKNode ports where nothing is accepting a TCP
-connection from G9 (`ConnectionRefusedError`), verified with `curl` at deploy
-time. Ollama's refusal is by design; the other two need a look at that host —
-this change neither caused nor fixes any of them.
+connection from G9. Verified on the host itself (`ssh blknode`, 2026-12-12) —
+each is dormant, none is a probe fault or caused by this index:
 
-| Row | Port | Observed |
+| Row | Port | Verified state |
 |---|---|---|
-| Ollama (BLKNode) | 11434 | `Connection refused` — bound to `127.0.0.1` only, unreachable from the LAN **by design** |
-| Geolocation Webapp | 3000 | `Connection refused` — nothing listening |
-| Transmission | 9091 | `Connection refused` — nothing listening |
+| Ollama (BLKNode) | 11434 | `LISTEN 127.0.0.1:11434` — bound to loopback, unreachable from the LAN **by design** |
+| Transmission | 9091 | No listener. `transmission-daemon.service` is `disabled` + `inactive` — installed, never enabled |
+| Geolocation Webapp | 3000 | No listener. Code extracted at `/opt/geolocation-webapp` but there is **no systemd unit** (`geolocation*.service` not found) — it was only ever run by hand |
+
+Bringing the last two up is a decision for Alex, not a side effect of this fix.
 
 | Host | IP | Services | Notes |
 |---|---|---|---|
