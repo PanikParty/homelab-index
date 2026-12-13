@@ -69,6 +69,16 @@ def probe(url):
         return "down", f"{type(exc).__name__}: {exc}"[:120]
 
 
+def service_key(host_id, svc):
+    """Unique identity for one catalog row.
+
+    (host, port) alone is not unique - g9:8009 carries both the homelab map and
+    the file share - so keying on it silently merged two rows: whichever probe
+    finished last won, and the export under-reported its own row count.
+    """
+    return f"{host_id}:{svc.get('port')}:{svc.get('name', '')}"
+
+
 def collect_status(force=False):
     now = time.time()
     if not force and _cache["data"] and (now - _cache["at"]) < CACHE_TTL:
@@ -89,7 +99,13 @@ def collect_status(force=False):
                 state, detail = f.result()
             except Exception as exc:  # noqa: BLE001
                 state, detail = "down", str(exc)[:120]
-            results[f"{hid}:{svc['port']}"] = {"state": state, "detail": detail}
+            results[service_key(hid, svc)] = {
+                "host": hid,
+                "name": svc.get("name"),
+                "port": svc.get("port"),
+                "state": state,
+                "detail": detail,
+            }
 
     data = {"generated": now, "results": results}
     _cache["at"], _cache["data"] = now, data
@@ -224,7 +240,11 @@ const stateRank = {up:0, auth:1, redirect:2, "n/a":3, down:4};
 
 function esc(s){return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
-function key(hid,port){return hid+":"+port;}
+function key(hid,svc){
+  // Must mirror service_key() on the server: host:port:name. Port alone is not
+  // unique - g9:8009 carries two catalog rows (map + file share).
+  return hid+":"+svc.port+":"+(svc.name||"");
+}
 
 function build(catalog, status){
   CATALOG = catalog; STATUS = status;
@@ -259,7 +279,7 @@ function build(catalog, status){
 
     (host.services || []).forEach(svc=>{
       try {
-      const st = status[key(host.id, svc.port)] || {state:"down", detail:"not probed"};
+      const st = status[key(host.id, svc)] || {state:"down", detail:"not probed"};
       const card = document.createElement("a");
       card.className = "card" + (st.state === "down" ? " down" : "");
       card.href = svc.url || "#";

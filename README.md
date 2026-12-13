@@ -10,7 +10,7 @@ homelab — **G9**, **Framework Desktop**, **BLKNode**, **MediaVault**, and the
 
 ## What it does
 
-- **Live status probe.** Every ~30s (and on demand) the server probes all 38 HTTP
+- **Live status probe.** Every ~30s (and on demand) the server probes all 39 HTTP
   endpoints in parallel and classifies each as `up`, `auth` (reachable but
   login-gated), or `down`. Results render as colored LED dots on each card.
 - **One card per service.** Name, port, plain-English description, the underlying
@@ -30,6 +30,15 @@ homelab — **G9**, **Framework Desktop**, **BLKNode**, **MediaVault**, and the
 | `/api/status` | GET | Cached reachability results (≤20s old) |
 | `/api/refresh` | POST | Force a fresh probe of every endpoint |
 | `/health` | GET | `{"ok": true}` |
+
+`/api/status` keys each result by `host:port:name` — for example
+`g9:8009:Hermes File Share`. The row name is part of the key because one port can
+carry more than one catalog row (`g9:8009` holds both the homelab map and the file
+share); keying on `host:port` alone silently collapsed those rows into one. Each
+value carries `host`, `name`, `port`, `state`, and `detail` so a consumer never has
+to parse the key.
+
+Tests: `python3 -m unittest discover -s tests -v`
 
 ## Files
 
@@ -128,15 +137,27 @@ not with `ss`.
 
 ## Known-good state at build time
 
-42 services indexed · 34 up · 2 auth-gated · 1 down · 4 non-HTTP
+43 services indexed · 35 up · 1 auth-gated · 3 down · 4 non-HTTP
 
-The single `down` is **expected and correct**: BLKNode's Ollama is deliberately
-bound to `127.0.0.1:11434` only, so it is unreachable from the LAN by design.
+*(Re-verified 2026-12-12 after the `host:port:name` key fix restored the second
+`g9:8009` row that the old key scheme was merging away — the 35th `up` is that
+recovered row.)*
+
+All three `down` rows are BLKNode ports where nothing is accepting a TCP
+connection from G9 (`ConnectionRefusedError`), verified with `curl` at deploy
+time. Ollama's refusal is by design; the other two need a look at that host —
+this change neither caused nor fixes any of them.
+
+| Row | Port | Observed |
+|---|---|---|
+| Ollama (BLKNode) | 11434 | `Connection refused` — bound to `127.0.0.1` only, unreachable from the LAN **by design** |
+| Geolocation Webapp | 3000 | `Connection refused` — nothing listening |
+| Transmission | 9091 | `Connection refused` — nothing listening |
 
 | Host | IP | Services | Notes |
 |---|---|---|---|
 | G9 | 192.168.2.144 | 12 | Primary Hermes host; serves this index |
-| Framework Desktop | 192.168.2.195 | 8 | Image/video gen — family-shared, not always-on |
+| Framework Desktop | 192.168.2.197 | 9 | Image/video gen — family-shared, not always-on |
 | BLKNode | 192.168.2.155 | 9 | Hermes agents (Gurney, Irulan) + storage |
 | MediaVault | 192.168.2.129 | 6 | OpenMediaVault NAS — Docker + Podman |
 | Jetson Orin Nano | 192.168.2.180 | 6 | Edge AI — OCR, upscaling, transcription, camera |
@@ -211,6 +232,37 @@ per request. Only probe results are cached, with a 20s TTL.
 ---
 
 ## Changelog
+
+### 2026-12-12 — fix: shared-port rows silently collapsed in `/api/status`
+
+**Symptom.** `/api/status` returned **42** result rows for a catalog containing
+**43** services. The page's own tile read `Reachable 35 of 42 probed` while the
+footer on the same screen read `43 services`.
+
+**Cause.** `collect_status()` keyed every probe result as `host:port`. Two catalog
+rows share `g9:8009` — *HOMELAB MAP (resource guide)* and *Hermes File Share* — so
+both probes raced into a single dict slot: whichever future completed last won, and
+the other row vanished from the export entirely. The loss was invisible because the
+surviving state happened to be `up` for both. The frontend mirrored the same
+`host:port` key, so a second row on a shared port would have rendered the *other*
+service's LED.
+
+**Fix, both layers.** Keys are now `host:port:name`, built by a single
+`service_key()` helper on the server and mirrored in the page's `key()` function.
+Each result value also carries `host`, `name`, and `port`, so a consumer never has
+to parse the key. The export contract is documented under **Endpoints**.
+
+**Verified.** `tests/test_status_keys.py` (3 stdlib unittests, `probe` stubbed, no
+network) — passes on the fix, and fails on the previous `server.py` with
+`42 != 43` and `0 != 2`. Deployed: `/api/status` returns `43 2 True`; classification
+counts unchanged for every other row (`up 35, n/a 4, down 3, auth 1` — the 35th `up`
+being the previously-lost second 8009 row); in the browser, 43 cards render, both
+8009 cards show a green LED, and **no** card shows the `not probed` tag that would
+signal a client/server key mismatch.
+
+**Lesson.** A status map keyed on anything less than the catalog row's full identity
+silently loses rows the moment two rows share that key — and a count derived from
+`Object.keys(status).length` then under-reports the very catalog it claims to cover.
 
 ### 2026-10-12 — fix: one malformed service row blanked the entire index
 
