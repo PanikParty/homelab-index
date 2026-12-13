@@ -6,7 +6,7 @@
   "host": "192.168.2.144",
   "hostname": "g9",
   "specs": "4 cores / 11 GB RAM",
-  "note": "This machine. Serves this index.",
+  "note": "This machine. Serves this index. DHCP fixed-IP reservation 192.168.2.144 (UniFi, MAC e0:51:d8:19:55:49).",
   "services": [
    {
     "name": "HOMELAB MAP (resource guide)",
@@ -257,7 +257,7 @@
   "host": "192.168.2.155",
   "hostname": "BLKNode",
   "specs": "3 cores / 23 GB RAM / 3.6 TB stash",
-  "note": "QEMU VM102 on the DXP4800. Hosts the Gurney and Irulan agents.",
+  "note": "QEMU VM102 on the DXP4800. Hosts the Gurney and Irulan agents. DHCP fixed-IP reservation 192.168.2.155 (UniFi, MAC bc:24:11:77:61:07, set 2026-12-13).",
   "services": [
    {
     "name": "Env Explorer",
