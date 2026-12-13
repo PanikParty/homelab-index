@@ -367,7 +367,7 @@
   "host": "192.168.2.129",
   "hostname": "openmediavault",
   "specs": "4 cores / 11 GB RAM",
-  "note": "OpenMediaVault VM on Proxmox. Runs Docker + Podman containers.",
+  "note": "OpenMediaVault VM on Proxmox. Runs Docker + Podman containers. DHCP fixed-IP reservation 192.168.2.129 (UniFi, MAC bc:24:11:12:1a:6f, set 2026-12-13).",
   "services": [
    {
     "name": "OpenMediaVault WebGUI",
@@ -444,7 +444,7 @@
   "host": "192.168.2.180",
   "hostname": "orin1",
   "specs": "6 cores / 7.3 GB unified (CUDA 13.2, sm_87)",
-  "note": "NVIDIA Jetson Orin Nano. ~2 GB unified memory free — GPU workloads here are memory-bound, so run one heavy job at a time.",
+  "note": "NVIDIA Jetson Orin Nano. ~2 GB unified memory free — GPU workloads here are memory-bound, so run one heavy job at a time. DHCP fixed-IP reservation 192.168.2.180 (UniFi, MAC 4c:bb:47:7b:13:ee, set 2026-12-13).",
   "services": [
    {
     "name": "Orin Transcriber",
@@ -521,7 +521,7 @@
   "host": "192.168.2.210",
   "hostname": "media03",
   "specs": "6 cores / 8 GB RAM / Iris Xe GPU passed through",
-  "note": "Debian 13.7 on proxmox1. VAAPI hardware encode: H.264 2.7x CPU speed with 13x less CPU load. HEVC encode is slow on this iGPU.",
+  "note": "Debian 13.7 on proxmox1. VAAPI hardware encode: H.264 2.7x CPU speed with 13x less CPU load. HEVC encode is slow on this iGPU. DHCP fixed-IP reservation 192.168.2.210 (UniFi, MAC bc:24:11:ac:10:78, set 2026-12-13).",
   "services": [
    {
     "name": "ffmpeg VAAPI (no HTTP service)",
